@@ -1,77 +1,89 @@
 @echo off
 setlocal EnableDelayedExpansion
 chcp 65001 >nul
-title Sincronizador Git Automático
+title Sincronizador Git Automático - Universal
 
-:: Garante que o script rode a partir da pasta onde ele está localizado
+:: ==============================================================================
+:: ITEM 1: Caminhos dinamicos, pastas e subpastas com espacos/acentos
+:: Usa %~dp0 entre aspas para garantir que funcione em qualquer pasta ou subpasta,
+:: mesmo fora do OneDrive e em caminhos com caracteres especiais.
+:: ==============================================================================
 cd /d "%~dp0"
 
 echo ======================================================
 echo           SINCRONIZADOR GIT AUTOMATICO
 echo ======================================================
-echo Pasta atual: %CD%
+echo Diretorio de trabalho: "%CD%"
 echo.
 
-:: 1. Verifica se o Git esta instalado
+:: ------------------------------------------------------------------------------
+:: VERIFICACAO: Git instalado
+:: ------------------------------------------------------------------------------
 where git >nul 2>nul
 if %errorlevel% neq 0 (
-    echo [ERRO] O Git nao foi encontrado no seu computador!
-    echo Instale o Git ou adicione-o ao PATH do Windows.
+    echo [ERRO CRITICO] O Git nao foi encontrado no Windows!
+    echo Certifique-se de que o Git esta instalado e adicionado ao PATH do sistema.
+    echo Baixe em: https://git-scm.com/
     echo.
-    pause
-    exit /b
+    goto :FIM_PAUSA
 )
 
-:: 2. Verifica se a pasta atual eh um repositorio Git
+:: ==============================================================================
+:: ITEM 1 (continuação): Alerta de subpastas com .git interno por engano
+:: Evita conflitos de submódulos acidentais causados por clones dentro do projeto
+:: ==============================================================================
+for /d /r "%CD%" %%D in (.git) do (
+    if /i not "%%D"=="%CD%\.git" (
+        echo [ALERTA] Subpasta com .git proprio detectada: "%%D"
+        echo Isso pode impedir que arquivos dessa subpasta subam corretamente.
+        echo Se foi por engano, exclua a pasta .git interna dessa subpasta.
+        echo.
+    )
+)
+
+:: ==============================================================================
+:: ITEM 2: Pasta nova sem Git - Inicializa e define branch padrao 'main'
+:: ==============================================================================
 git rev-parse --is-inside-work-tree >nul 2>nul
 if %errorlevel% neq 0 (
-    goto :INICIALIZAR_REPOSITORIO
-)
-goto :VERIFICAR_REMOTE
-
-:INICIALIZAR_REPOSITORIO
-echo [AVISO] Esta pasta ainda nao e um repositorio Git.
-set "INICIAR="
-set /p INICIAR="Deseja inicializar o Git nesta pasta agora? (S/N): "
-if /i not "%INICIAR%"=="S" (
-    echo Operacao cancelada.
+    echo [INFO] Esta pasta ainda nao possui controle de versao Git.
+    echo Inicializando repositorio Git automaticamente...
+    git init
+    git branch -M main
+    echo [OK] Repositorio Git criado com a branch principal 'main'.
     echo.
-    pause
-    exit /b
 )
 
-echo.
-git init
-git branch -M main
-echo [OK] Repositorio Git inicializado com branch 'main'!
-echo.
+:: ==============================================================================
+:: ITEM 2 (continuação): Pedir URL do GitHub caso 'origin' nao esteja configurado
+:: Nao fecha a janela se der ENTER vazio e avisa o usuario claramente
+:: ==============================================================================
+:CHECAR_REMOTO
+set "REMOTE_URL="
+for /f "tokens=*" %%A in ('git remote get-url origin 2^>nul') do set "REMOTE_URL=%%A"
 
-:VERIFICAR_REMOTE
-:: Verifica se ja existe um repositorio remoto (origin) configurado
-set "TEM_ORIGIN="
-for /f "tokens=*" %%A in ('git remote get-url origin 2^>nul') do set "TEM_ORIGIN=%%A"
-
-if "!TEM_ORIGIN!"=="" (
-    echo.
+if "!REMOTE_URL!"=="" (
     echo ======================================================
-    echo  [AVISO] Nenhum link do GitHub configurado nesta pasta!
+    echo  [CONFIGURACAO] Repositorio remoto (GitHub) nao detectado
     echo ======================================================
-    set "REPO_URL="
-    set /p REPO_URL="Cole a URL do seu repositorio no GitHub (ou aperte ENTER para salvar apenas no PC): "
-    if not "!REPO_URL!"=="" (
+    set "URL_INPUT="
+    set /p URL_INPUT="Cole a URL do seu repositorio no GitHub (ou ENTER para salvar so no PC): "
+    if not "!URL_INPUT!"=="" (
         git remote remove origin >nul 2>nul
-        git remote add origin !REPO_URL!
-        echo [OK] Repositorio remoto conectado com sucesso: !REPO_URL!
-        set "TEM_ORIGIN=!REPO_URL!"
+        git remote add origin !URL_INPUT!
+        echo [OK] Repositorio remoto conectado: !URL_INPUT!
+        set "REMOTE_URL=!URL_INPUT!"
     ) else (
-        echo [INFO] As alteracoes serao salvas apenas no seu computador.
+        echo [AVISO] Nenhuma URL informada. As alteracoes serao guardadas apenas no PC.
     )
     echo.
 )
 
-:: 3. Garante que exista um .gitignore basico caso nao exista
+:: ------------------------------------------------------------------------------
+:: Criacao de .gitignore basico e remocao de travas (locks)
+:: ------------------------------------------------------------------------------
 if not exist ".gitignore" (
-    echo Criando arquivo .gitignore basico...
+    echo Criando arquivo .gitignore inicial...
     (
         echo venv/
         echo .venv/
@@ -84,72 +96,143 @@ if not exist ".gitignore" (
         echo *.log
         echo .env
     ) > .gitignore
-    echo [OK] .gitignore criado com sucesso!
+    echo [OK] .gitignore criado.
 )
 
-:: Limpa lock pendente do git se houver
 if exist ".git\index.lock" del /f /q ".git\index.lock" >nul 2>nul
 
-:: 4. Exibe status dos arquivos
-echo.
+:: ==============================================================================
+:: ITEM 7: Pasta vazia ou apenas com subpastas vazias
+:: O Git nao rastreia diretorios vazios; avisa o usuario com instrucao clara
+:: ==============================================================================
+set "TOTAL_ARQUIVOS=0"
+for /f %%F in ('dir /a:-d /b /s "%CD%" 2^>nul ^| find /v "\.git\" ^| find /c /v ""') do set "TOTAL_ARQUIVOS=%%F"
+if "%TOTAL_ARQUIVOS%"=="0" (
+    echo ======================================================
+    echo [AVISO] A pasta esta totalmente vazia (sem arquivos).
+    echo O Git nao registra pastas vazias. Crie ao menos um arquivo
+    echo ou script na pasta antes de executar a sincronizacao.
+    echo ======================================================
+    echo.
+    goto :FIM_PAUSA
+)
+
+:: ------------------------------------------------------------------------------
+:: Identifica branch atual (padrao 'main')
+:: ------------------------------------------------------------------------------
+set "CURRENT_BRANCH="
+for /f "tokens=*" %%B in ('git branch --show-current 2^>nul') do set "CURRENT_BRANCH=%%B"
+if "!CURRENT_BRANCH!"=="" set "CURRENT_BRANCH=main"
+
+:: ------------------------------------------------------------------------------
+:: Exibicao do status dos arquivos
+:: ------------------------------------------------------------------------------
 echo ---------------- Status dos Arquivos ----------------
 git status -s
 echo -----------------------------------------------------
 echo.
 
-:: 5. Solicita mensagem do commit (ou usa data/hora automatica)
+:: ==============================================================================
+:: ITEM 3: Tratar ENTER vazio na mensagem de commit (gera data/hora automatica)
+:: ==============================================================================
 set "MSG_COMMIT="
-set /p MSG_COMMIT="Digite a mensagem do commit (ou aperte ENTER para mensagem automatica): "
+set /p MSG_COMMIT="Digite a mensagem do commit (ou ENTER para mensagem automatica): "
 if "!MSG_COMMIT!"=="" (
     set "MSG_COMMIT=Atualizacao automatica em %date% %time%"
 )
 
-:: 6. Adiciona os arquivos
+:: ==============================================================================
+:: ITEM 4: Tratar "nothing to commit" (sem alteracoes novas)
+:: ==============================================================================
 echo.
-echo [1/3] Preparando arquivos (git add .)...
+echo [1/3] Verificando e adicionando arquivos (git add .)...
 git add .
 
-:: 7. Faz o commit
-echo [2/3] Criando ponto de salvamento (commit)...
-git commit -m "!MSG_COMMIT!"
-if %errorlevel% neq 0 (
-    echo [INFO] Nenhuma nova alteracao para salvar no commit.
+set "TEM_MUDANCAS=0"
+git status --porcelain | findstr /r "^[MADRCU]" >nul 2>nul
+if %errorlevel% equ 0 set "TEM_MUDANCAS=1"
+
+if "!TEM_MUDANCAS!"=="1" (
+    echo [2/3] Criando commit: "!MSG_COMMIT!"...
+    git commit -m "!MSG_COMMIT!"
+) else (
+    echo [2/3] [INFO] Nao ha novos arquivos ou modificacoes para commit.
 )
 
-:: 8. Envio para o GitHub (Push)
-if "!TEM_ORIGIN!"=="" (
-    for /f "tokens=*" %%A in ('git remote get-url origin 2^>nul') do set "TEM_ORIGIN=%%A"
-)
-
-if "!TEM_ORIGIN!"=="" (
+:: Se nao ha remoto configurado, encerra avisando que salvou no PC
+if "!REMOTE_URL!"=="" (
     echo.
-    echo [OK] Alteracoes salvas localmente no computador!
-    echo Para subir ao GitHub no futuro, basta abrir este script e colar o link.
-    echo.
-    pause
-    exit /b
+    echo ======================================================
+    echo [SUCESSO LOCAL] Repositorio salvo localmente no computador!
+    echo Quando quiser conectar ao GitHub, basta abrir este script novamente.
+    echo ======================================================
+    goto :FIM_PAUSA
 )
 
-for /f "tokens=*" %%B in ('git branch --show-current') do set "CURRENT_BRANCH=%%B"
-if "!CURRENT_BRANCH!"=="" set "CURRENT_BRANCH=main"
-
+:: ==============================================================================
+:: ITENS 5 e 6: Integracao com Remoto, Push, Pull, Divergencias e Conflitos
+:: ==============================================================================
 echo.
-echo [3/3] Enviando para o GitHub (git push -u origin !CURRENT_BRANCH!)...
-git push -u origin !CURRENT_BRANCH!
+echo [3/3] Sincronizando com o GitHub (branch: !CURRENT_BRANCH!)...
 
+:: Tenta o push inicial
+git push -u origin !CURRENT_BRANCH! 2>nul
 if %errorlevel% equ 0 (
     echo.
     echo ======================================================
-    echo     [SUCESSO] Repositorio sincronizado no GitHub!
+    echo     [SUCESSO] Repositorio sincronizado com o GitHub!
+    echo ======================================================
+    goto :FIM_PAUSA
+)
+
+:: Se o push falhou, pode ser que o remoto tenha commits novos (ex: README criado no GitHub)
+echo.
+echo [AVISO] O envio direto falhou. Sincronizando alteracoes do GitHub primeiro...
+
+:: Tentativa de pull comum
+git pull origin !CURRENT_BRANCH! >nul 2>nul
+if %errorlevel% neq 0 (
+    :: Tenta pull com historicos nao relacionados (repositorio recem-criado no GitHub com README/License)
+    echo Integrando historico remoto com '--allow-unrelated-histories'...
+    git pull origin !CURRENT_BRANCH! --allow-unrelated-histories --no-edit >nul 2>nul
+)
+
+:: Checa se ocorreu conflito de merge
+git status | findstr /i "conflict" >nul 2>nul
+if %errorlevel% equ 0 (
+    echo.
+    echo ======================================================
+    echo [CONFLITO DETECTADO]
+    echo Existem arquivos modificados tanto no seu PC quanto no GitHub!
+    echo Abra os arquivos em conflito, resolva as marcas e rode o script novamente.
+    echo ======================================================
+    goto :FIM_PAUSA
+)
+
+:: Tenta o push novamente apos o pull
+git push -u origin !CURRENT_BRANCH!
+if %errorlevel% equ 0 (
+    echo.
+    echo ======================================================
+    echo     [SUCESSO] Repositorio sincronizado com o GitHub!
     echo ======================================================
 ) else (
     echo.
     echo ======================================================
-    echo     [ATENCAO] Nao foi possivel enviar para o GitHub.
-    echo Se o repositorio no GitHub for novo e tiver README proprio,
-    echo pode ser necessario fazer 'git pull origin !CURRENT_BRANCH! --allow-unrelated-histories'.
+    echo [FALHA NO ENVIO]
+    echo Nao foi possivel enviar os arquivos ao GitHub.
+    echo Motivos comuns:
+    echo  1. Sem conexao com a internet ou erro de DNS.
+    echo  2. Sem permissao de escrita no repositorio ou login pendente.
+    echo  3. URL incorreta do repositorio.
     echo ======================================================
 )
 
+:: ==============================================================================
+:: ITEM 3 (continuação): Pausa garantida no final de qualquer fluxo
+:: ==============================================================================
+:FIM_PAUSA
 echo.
-pause
+echo Pressione qualquer tecla para fechar esta janela...
+pause >nul
+exit /b
