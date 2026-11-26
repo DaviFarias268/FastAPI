@@ -1,4 +1,5 @@
 @echo off
+setlocal EnableDelayedExpansion
 chcp 65001 >nul
 title Sincronizador Git Automático
 
@@ -24,25 +25,35 @@ if %errorlevel% neq 0 (
 :: 2. Verifica se a pasta atual eh um repositorio Git
 git rev-parse --is-inside-work-tree >nul 2>nul
 if %errorlevel% neq 0 (
-    echo [AVISO] Esta pasta ainda nao e um repositorio Git.
-    set /p INICIAR="Deseja inicializar o Git nesta pasta agora? (S/N): "
-    if /i "%INICIAR%"=="S" (
-        git init
-        git branch -M main
-        echo [OK] Repositorio Git inicializado com branch 'main'!
-        echo.
-        set /p REPO_URL="Digite a URL do seu repositorio no GitHub (ou aperte ENTER para pular): "
-        if not "%REPO_URL%"=="" (
-            git remote add origin %REPO_URL%
-            echo [OK] Remote 'origin' adicionado com sucesso!
-        )
-    ) else (
-        echo Operacao cancelada.
-        pause
-        exit /b
-    )
+    goto :INICIALIZAR_REPOSITORIO
+)
+goto :VERIFICAR_GITIGNORE
+
+:INICIALIZAR_REPOSITORIO
+echo [AVISO] Esta pasta ainda nao e um repositorio Git.
+set "INICIAR="
+set /p INICIAR="Deseja inicializar o Git nesta pasta agora? (S/N): "
+if /i not "%INICIAR%"=="S" (
+    echo Operacao cancelada.
+    echo.
+    pause
+    exit /b
 )
 
+echo.
+git init
+git branch -M main
+echo [OK] Repositorio Git inicializado com branch 'main'!
+echo.
+set "REPO_URL="
+set /p REPO_URL="Cole a URL do seu repositorio no GitHub (ou aperte ENTER para pular): "
+if not "!REPO_URL!"=="" (
+    git remote add origin !REPO_URL!
+    echo [OK] Remote 'origin' adicionado com sucesso!
+)
+echo.
+
+:VERIFICAR_GITIGNORE
 :: 3. Garante que exista um .gitignore basico caso nao exista
 if not exist ".gitignore" (
     echo Criando arquivo .gitignore basico...
@@ -72,10 +83,10 @@ echo -----------------------------------------------------
 echo.
 
 :: 5. Solicita mensagem do commit (ou usa data/hora automatica)
+set "MSG_COMMIT="
 set /p MSG_COMMIT="Digite a mensagem do commit (ou ENTER para mensagem automatica): "
-if "%MSG_COMMIT%"=="" (
-    for /f "tokens=2 delims==" %%I in ('wmic os get localdatetime /value') do set datetime=%%I
-    set MSG_COMMIT=Atualizacao automatica em %date% %time%
+if "!MSG_COMMIT!"=="" (
+    set "MSG_COMMIT=Atualizacao automatica em %date% %time%"
 )
 
 :: 6. Adiciona os arquivos
@@ -85,33 +96,35 @@ git add .
 
 :: 7. Faz o commit
 echo [2/3] Criando commit...
-git commit -m "%MSG_COMMIT%"
+git commit -m "!MSG_COMMIT!"
 if %errorlevel% neq 0 (
     echo.
     echo [INFO] Nenhuma alteracao pendente para commit.
 )
 
-:: 8. Descobre branch atual e faz push
-for /f "tokens=*" %%B in ('git branch --show-current') do set CURRENT_BRANCH=%%B
-if "%CURRENT_BRANCH%"=="" set CURRENT_BRANCH=main
+:: 8. Descobre branch atual
+for /f "tokens=*" %%B in ('git branch --show-current') do set "CURRENT_BRANCH=%%B"
+if "!CURRENT_BRANCH!"=="" set "CURRENT_BRANCH=main"
 
 :: Verifica se existe remote configurado
 git remote -v | findstr /i "origin" >nul 2>nul
 if %errorlevel% neq 0 (
     echo.
     echo [AVISO] Nenhum repositorio remoto (GitHub) configurado.
-    set /p REPO_URL="Digite a URL do seu repositorio no GitHub para enviar agora: "
-    if not "%REPO_URL%"=="" (
-        git remote add origin %REPO_URL%
+    set "REPO_URL="
+    set /p REPO_URL="Cole a URL do seu repositorio no GitHub para enviar agora: "
+    if not "!REPO_URL!"=="" (
+        git remote add origin !REPO_URL!
     ) else (
         echo [OK] Commit feito localmente. Para enviar depois ao GitHub, configure o remote.
+        echo.
         pause
         exit /b
     )
 )
 
-echo [3/3] Enviando para o GitHub (git push origin %CURRENT_BRANCH%)...
-git push -u origin %CURRENT_BRANCH%
+echo [3/3] Enviando para o GitHub (git push -u origin !CURRENT_BRANCH!)...
+git push -u origin !CURRENT_BRANCH!
 
 if %errorlevel% equ 0 (
     echo.
@@ -122,7 +135,7 @@ if %errorlevel% equ 0 (
     echo.
     echo ======================================================
     echo     [ATENCAO] Houve um problema ao fazer o push!
-    echo Verifique sua conexao ou permissoes com o GitHub.
+    echo Verifique sua conexao ou se ja existem commits no GitHub.
     echo ======================================================
 )
 
