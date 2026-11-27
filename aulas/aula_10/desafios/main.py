@@ -34,7 +34,7 @@ def filtrar_produtos(nome: str):
 
     resultado = []
 
-    for produto in produtos:
+    for produto in produtos: 
         if nome.lower() in produto["nome"].lower():
             resultado.append(produto)  
              
@@ -47,4 +47,3 @@ def buscar_produto(produto_id: int):
         if produto["id"] == produto_id:
             return produto
     return {"Mensagem": "Produto não encontrado"}
-
