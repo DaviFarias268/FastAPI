@@ -44,3 +44,7 @@ def cadastrar_produto(produto: Produto):
     }
     produtos.append(novo_produto)
     return {"mensagem": "Produto cadastrado com sucesso.", "produto": novo_produto}
+
+@app.get("/produtos",status_code=200) # Definindo a rota GET para listar todos os produtos.
+def listar_produtos():
+    return {"produtos": produtos}
