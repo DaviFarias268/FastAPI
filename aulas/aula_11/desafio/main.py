@@ -25,11 +25,11 @@ Não utilize banco de dados ainda.
 from fastapi import FastAPI as fast
 from pydantic import BaseModel
 
+# Definindo o modelo Produto utilizando Pydantic para validar os dados recebidos na API.
 class Produto(BaseModel):
     nome: str
     descricao: str
     preco: float
-
 app = fast()
 
 # Lista inicial de produtos com cinco produtos
