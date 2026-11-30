@@ -78,7 +78,7 @@ def atualizar_produto(produto_id: int, produto: Produto):
     return {"mensagem": "Produto não encontrado."}
 
 # implementar delete para excluir produto
-@app.delete("/produtos/{produto_id}")
+@app.delete("/produtos/{produto_id}") # Definindo a rota DELETE para excluir um produto pelo ID.
 def excluir_produto(produto_id: int):
     for p in produtos:
         if p["id"] == produto_id:
