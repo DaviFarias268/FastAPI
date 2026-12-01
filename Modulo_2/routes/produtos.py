@@ -1,7 +1,8 @@
 
-from fastapi import APIRouter as rt
+from fastapi import APIRouter as rt, HTTPException
 from schemas.produto import Produto
-from services.produto_service import cadastrar_produto
+from services.produto_service import cadastrar_produto as salvar_produto
+from services.produto_service import buscar_produto as obter_produto
 
 router = rt()
 
@@ -11,15 +12,14 @@ def listar_produtos():
 
 @router.get("/{produto_id}")
 def buscar_produto(produto_id: int):
-    return {"mensagem": f"Buscando produto de id {produto_id}!"}
+    produto = obter_produto(produto_id)
+    if produto is None:
+        raise HTTPException(status_code=404, detail="Produto não encontrado")
+    return produto
 
 @router.post("/")
 def cadastrar_produto(produto: Produto):
-    return {"mensagem": f"Produto {produto.nome} cadastrado com sucesso!"}
-
-@router.post("/")
-def cadastrar_produto(produto: Produto):
-    produto_cadastrado = cadastrar_produto(produto) # Chamando a função do arquivo services/produto_service.py
+    produto_cadastrado = salvar_produto(produto)
     return {"mensagem": f"Produto {produto_cadastrado['nome']} cadastrado com sucesso!", "produto": produto_cadastrado}
 
 '''

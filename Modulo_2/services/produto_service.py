@@ -26,5 +26,11 @@ def cadastrar_produto(produto):
 
     return cadastra_produto
 
+def buscar_produto(produto_id):
+    for produto in produtos:
+        if produto["id"] == produto_id:
+            return produto
+    return None
+
 #Agora voltando no arquivo routes/produtos.py, vamos importar a função cadastrar_produto do arquivo services/produto_service.py.
 #Na rota, importamos a função:
