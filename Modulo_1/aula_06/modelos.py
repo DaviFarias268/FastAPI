@@ -7,7 +7,6 @@ Aqui estão separadas as duas formas de validar dados no FastAPI:
 
 from pydantic import BaseModel, Field, EmailStr, field_validator
 
-
 # ==============================================================================
 # FORMA 1: Validação usando apenas Field()
 # Ideal para regras diretas: tamanho mínimo/máximo, maior que zero, etc.

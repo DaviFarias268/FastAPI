@@ -31,7 +31,6 @@ def inicio():
 
 @app.get("/produtos/{produto_id}",status_code=200) # Definindo a rota GET para buscar um produto pelo ID.
 def buscar_produto(produto_id: int):
-
     for produto in produtos:
         if produto["id"] == produto_id:
             return produto

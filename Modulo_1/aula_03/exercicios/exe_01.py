@@ -106,10 +106,6 @@ produtos = [{
 
 @app.get("/produtos")
 def filtrar_produtos(nome: str):
-
-    if not nome:
-        return produtos
-
     resultado = []
 
     for produto in produtos:
