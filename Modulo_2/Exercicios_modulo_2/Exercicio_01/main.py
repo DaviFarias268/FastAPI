@@ -1,6 +1,6 @@
 
 from fastapi import FastAPI as fast
-from routes import clientes
+from Modulo_2.Exercicios_modulo_2.Exercicio_01.routes import clientes
 
 app = fast()
 

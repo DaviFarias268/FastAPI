@@ -1,8 +1,8 @@
 
 from fastapi import APIRouter as rt, HTTPException
-from schemas.produto import Produto
-from services.produto_service import cadastrar_produto as salvar_produto
-from services.produto_service import buscar_produto as obter_produto
+from Modulo_2.Exemplo_01.schemas.produto import Produto
+from Modulo_2.Exemplo_01.services.produto_service import cadastrar_produto as salvar_produto
+from Modulo_2.Exemplo_01.services.produto_service import buscar_produto as obter_produto
 
 router = rt()
 

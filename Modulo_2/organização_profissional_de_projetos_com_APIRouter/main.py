@@ -63,7 +63,7 @@ Cada grupo pode ficar em seu próprio arquivo.
 #Conectando o Router ao FastAPI
 
 from fastapi import FastAPI as fast
-from routes import produtos
+from Modulo_2.Exemplo_01.routes import produtos
 
 app = fast()
 app.include_router(produtos.router,prefix="/produtos", tags=["Produtos"])

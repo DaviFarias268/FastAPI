@@ -11,8 +11,8 @@ Depois, conecte esse Router ao main.py.
 '''
 
 from fastapi import APIRouter as rt, HTTPException
-from schemas.cliente import Cliente #Esse Cliente é a classe que criamos la no schema no arquivo schemas/cliente.py
-from Services.clientes_service import cadastrar_cliente, lista_clientes
+from Modulo_2.Exercicios_modulo_2.Exercicio_01.schemas.cliente import Cliente #Esse Cliente é a classe que criamos la no schema no arquivo schemas/cliente.py
+from Modulo_2.Exercicios_modulo_2.Exercicio_01.Services.clientes_service import cadastrar_cliente, lista_clientes
 
 router = rt()
 

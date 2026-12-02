@@ -1,8 +1,8 @@
 #Criando um arquivo routes, onde meu endepoint de produtos vai ficar, para que o main.py fique mais organizado.
 
 from fastapi import APIRouter
-from schemas.validador_produto import Produto
-from services.sv_produto import cadastrar_produto, lista_produtos
+from Modulo_2.Exercicios_modulo_2.Desafio.schemas.validador_produto import Produto
+from Modulo_2.Exercicios_modulo_2.Desafio.services.sv_produto import cadastrar_produto, lista_produtos
 
 router = APIRouter()
 

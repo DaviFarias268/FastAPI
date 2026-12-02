@@ -17,7 +17,7 @@ Testar tudo no Swagger.
 
 
 from fastapi import FastAPI
-from routes.produto import router as produto_router
+from Modulo_2.Exercicios_modulo_2.Desafio.routes.produto import router as produto_router
 
 app = FastAPI()
 
