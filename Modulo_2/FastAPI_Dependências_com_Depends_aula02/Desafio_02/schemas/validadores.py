@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field # O Field é usado para definir restrições nos campos do modelo
 from fastapi import HTTPException
 
 
@@ -14,7 +14,8 @@ class Produto(BaseModel):
     quantidade: int = Field(ge=0)
 
 
-def validar_token(token: str):
-    if token != "123":
+
+def validar_token(token:bool):
+    if not token:
         raise HTTPException(status_code=401, detail="Token inválido")
     return True

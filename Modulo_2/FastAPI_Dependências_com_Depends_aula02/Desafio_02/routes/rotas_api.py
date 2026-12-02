@@ -3,7 +3,7 @@ from schemas.validadores import Produto, Cliente
 from services.servic import cadastrar_cliente, cadastrar_produto, produtos, clientes
 from schemas.validadores import validar_token
 
-router = APIRouter()
+router = APIRouter() # Definindo o router assim eu consigo criar um grupo de rotas, e depois incluir esse grupo no main.py, para que fique mais organizado.
 
 @router.get("/produtos", status_code=200)
 def listar_produtos(token: str = Depends(validar_token)):
