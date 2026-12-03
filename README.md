@@ -19,12 +19,10 @@ API/
 │   ├── aula_05/                          # Códigos HTTP, status_code e HTTPException
 │   └── aula_06/                          # Validação Avançada (Field(), @field_validator, EmailStr)
 │
-├── Modulo_2/                             # Arquitetura Profissional em Camadas
+├── Modulo_2/                             # Arquitetura Profissional em Camadas e Depends
 │   ├── README.md                         # Explicação fácil de cada camada (Routes, Schemas, Services)
-│   ├── main.py                           # Arquivo principal que conecta as rotas
-│   ├── routes/produtos.py                # Endpoints da API (GET, POST, PUT, DELETE)
-│   ├── schemas/produto.py                # Modelos de validação com Pydantic
-│   └── services/produto_service.py       # Regras de negócio e manipulação dos dados
+│   ├── aula_01_APIRouter/                # Organização profissional com APIRouter
+│   └── aula_02_Depends/                  # Injeção de dependências com Depends
 │
 ├── git_sync.bat                          # Script com duplo clique para commit e push automático
 ├── .gitignore                            # Filtro para ignorar venv, caches e logs
@@ -70,8 +68,11 @@ API/
 
 ## 🛠️ Como Executar Qualquer API
 
-### 1. Ativar o Ambiente Virtual
-No terminal PowerShell aberto na pasta raiz (`API`):
+### 1. Ambiente Virtual Único (`venv`) para Todo o Curso
+Você **não precisa** criar um `venv` novo em cada pasta! Existe um único `venv` na pasta raiz (`API/venv/`) que serve para todos os módulos e aulas novas que você criar.
+
+* No VS Code, o arquivo `.vscode/settings.json` já está configurado para ativar o `venv` automaticamente.
+* Se precisar ativar manualmente no terminal PowerShell (a partir da pasta raiz `API`):
 ```powershell
 .\venv\Scripts\Activate.ps1
 ```

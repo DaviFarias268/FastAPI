@@ -13,8 +13,6 @@ class Produto(BaseModel):
     preco: float = Field(gt=0)
     quantidade: int = Field(ge=0)
 
-
-
 def validar_token(token:bool):
     if not token:
         raise HTTPException(status_code=401, detail="Token inválido")
